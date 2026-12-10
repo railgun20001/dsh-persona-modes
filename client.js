@@ -47,6 +47,40 @@ window.__ModuleLoader__.load({
     /** 单个人格在卡片上的展示上限；与服务端 `USAGE_MAX_COUNT` 一致。 */
     const USAGE_MAX_COUNT = 99_999
 
+    /**
+     * 默认固定排序：按 2026-12-09 本机 `usage-cache.json` 的热度快照从高到低固化。
+     *
+     * 固定序解决两件事：没读到热度（从未用过、统计关闭、读取失败）时卡片不能
+     * 乱序；热度相同时也需要一个确定的先后。`off` 不参与统计，单独置顶，由
+     * {@link orderModes} 处理，这里只列参与热度排序的内置人格。
+     *
+     * 快照值（降序）：鲸鱼娘 35076、病娇 9903、猫娘 8893、傲娇 6539、女儿 3736、
+     * 毒舌 2823、妈妈 1671、蠢萌 1207、女仆 355、妃子 229、大小姐 126、豆包 107、
+     * 牛马 101、游戏宅女 81、舔狗 61、迪迦 12。新增内置人格若没写进本表，排在
+     * 表内人格之后，仍按各自热度与到达顺序稳定排列。
+     */
+    const HEAT_ORDER = [
+      'whale',
+      'yandere',
+      'catgirl',
+      'tsundere',
+      'daughter',
+      'sharp',
+      'mom',
+      'airhead',
+      'maid',
+      'consort',
+      'ojousama',
+      'doubao',
+      'workhorse',
+      'gamer',
+      'simp',
+      'tiga',
+    ]
+
+    /** 固定序的 id → 名次，避免排序时反复 `indexOf`。 */
+    const HEAT_RANK = new Map(HEAT_ORDER.map((id, index) => [id, index]))
+
     /** 简体中文字典（键集基准）。 */
     const zh = {
       nav: '人格模式',
@@ -315,6 +349,61 @@ window.__ModuleLoader__.load({
         counts[id] = value
       }
       return counts
+    }
+
+    /**
+     * 读取一个模式可参与排序的热度值。
+     *
+     * 只有正整数才算「有热度」；缺失、0 与非法值都返回 null，表示这次没有可用
+     * 数据（从未用过、统计关闭或部分读取失败），排序时退回固定序。
+     *
+     * @param {Record<string, number> | null | undefined} counts 热度计数。
+     * @param {string} id 模式 id。
+     * @returns {number | null} 热度值；没有可用数据时为 null。
+     */
+    function heatValue(counts, id) {
+      const value = counts !== null && typeof counts === 'object' ? counts[id] : undefined
+      return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+    }
+
+    /**
+     * 按热度排序卡片列表。
+     *
+     * 排序规则，从强到弱：
+     * 1. `off`（默认人格）永远置顶——它不参与统计，也不该被任何热度挤下去；
+     * 2. 内置人格按实时热度降序；没有热度的排在有热度的之后；
+     * 3. 热度相同、或都没有热度时，按 {@link HEAT_ORDER} 的固定序；
+     * 4. 自定义人格永远在最后，保持宿主返回的创建顺序（它们没有可比的热度）。
+     *
+     * 返回新数组，不修改入参；入参里的空项会被跳过。
+     *
+     * @param {Array<object>} modes 宿主返回的模式列表。
+     * @param {Record<string, number> | null | undefined} counts 热度计数。
+     * @returns {Array<object>} 排好序的模式列表。
+     */
+    function orderModes(modes, counts) {
+      const pinned = []
+      const builtin = []
+      const custom = []
+      const list = Array.isArray(modes) ? modes : []
+      list.forEach((mode, index) => {
+        if (mode === null || typeof mode !== 'object') return
+        if (mode.id === 'off') pinned.push({ mode, index })
+        else if (mode.custom === true) custom.push({ mode, index })
+        else builtin.push({ mode, index })
+      })
+      builtin.sort((a, b) => {
+        const left = heatValue(counts, a.mode.id)
+        const right = heatValue(counts, b.mode.id)
+        if (left !== null && right !== null && left !== right) return right - left
+        if (left !== null && right === null) return -1
+        if (left === null && right !== null) return 1
+        const leftRank = HEAT_RANK.has(a.mode.id) ? HEAT_RANK.get(a.mode.id) : HEAT_ORDER.length
+        const rightRank = HEAT_RANK.has(b.mode.id) ? HEAT_RANK.get(b.mode.id) : HEAT_ORDER.length
+        if (leftRank !== rightRank) return leftRank - rightRank
+        return a.index - b.index
+      })
+      return [...pinned, ...builtin, ...custom].map((entry) => entry.mode)
     }
 
     /**
@@ -1245,6 +1334,8 @@ window.__ModuleLoader__.load({
       } = props
       const active = data.modes.find((mode) => mode.id === data.active) ?? data.modes[0]
       const policyData = policy ?? data.policy
+      // 卡片顺序跟着热度走：没读到热度时落到 HEAT_ORDER 的固定序。
+      const modes = orderModes(data.modes, counts)
       return h(
         'div',
         { className: 'pm-root' },
@@ -1299,7 +1390,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'pm-grid', role: 'group', 'aria-label': t('ariaModeList') },
-          data.modes.map((mode) =>
+          modes.map((mode) =>
             h(ModeCard, {
               key: mode.id,
               t,
@@ -2111,6 +2202,9 @@ window.__ModuleLoader__.load({
       DebugSection,
       normalizePayload,
       normalizeCounts,
+      orderModes,
+      heatValue,
+      HEAT_ORDER,
       usageFollowUp,
       normalizeLogs,
       formatCount,

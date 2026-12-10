@@ -911,3 +911,77 @@ assert.ok(mineText.includes('默认关闭'))
 const debugToggle = mineFlat.find((node) => node.props?.role === 'switch')
 assert.ok(debugToggle, '没有渲染调试开关')
 assert.equal(debugToggle.props['aria-label'], '调试')
+
+// ── 热度排序 ────────────────────────────────────────────────────────────────
+// 固定序来自 2026-12-09 的缓存快照；动态排序在读到热度后覆盖它，但 off 永远
+// 置顶、自定义人格永远居末。
+const { orderModes, heatValue, HEAT_ORDER } = globalThis.__personaExports.__test
+const idsOf = (list) => list.map((mode) => mode.id)
+const fixedIds = idsOf(orderModes(data.modes, null))
+const builtinIds = idsOf(data.modes).filter((id) => id !== 'off')
+
+// 固定序必须覆盖全部内置人格：以后新增模式忘了补 HEAT_ORDER，这条会报警。
+assert.deepEqual([...HEAT_ORDER].sort(), [...builtinIds].sort())
+assert.equal(fixedIds[0], 'off', 'off 应永远置顶')
+assert.deepEqual(fixedIds.slice(1), HEAT_ORDER, '没有热度时应按快照固定序排列')
+
+assert.equal(heatValue({ catgirl: 12 }, 'catgirl'), 12)
+assert.equal(heatValue({ catgirl: 0 }, 'catgirl'), null)
+assert.equal(heatValue({ catgirl: '12' }, 'catgirl'), null)
+assert.equal(heatValue(null, 'catgirl'), null)
+
+// 有实时热度：按热度降序排在最前；同热度按固定序；没有热度的保持固定序跟在后头。
+const dynamicIds = idsOf(
+  orderModes(data.modes, { tiga: 9999, doubao: 500, catgirl: 500, whale: 100 }),
+)
+assert.deepEqual(dynamicIds, [
+  'off',
+  'tiga',
+  'catgirl',
+  'doubao',
+  'whale',
+  'yandere',
+  'tsundere',
+  'daughter',
+  'sharp',
+  'mom',
+  'airhead',
+  'maid',
+  'consort',
+  'ojousama',
+  'workhorse',
+  'gamer',
+  'simp',
+])
+
+// off 不参与统计：即使计数里带了 off，也仍然置顶。
+assert.equal(orderModes(data.modes, { off: 999_999 })[0].id, 'off')
+
+// 自定义人格永远最后，并保持宿主返回的先后顺序（热度再高也不参与）。
+const customModeB = { ...customMode, id: 'custom-b', nameZh: '自定义乙' }
+const customIds = idsOf(orderModes([...data.modes, customMode, customModeB], { 'custom-demo': 9_999_999 }))
+assert.deepEqual(customIds.slice(-2), ['custom-demo', 'custom-b'])
+
+// 未来新增、还没写进 HEAT_ORDER 的模式：没热度时排在表内人格之后，有热度照常参与排序。
+const freshMode = { id: 'newmode', nameZh: '新人格', custom: false }
+assert.equal(idsOf(orderModes([...data.modes, freshMode], null)).at(-1), 'newmode')
+assert.equal(orderModes([...data.modes, freshMode], { newmode: 1_000_000 })[1].id, 'newmode')
+
+// 排序作用到真实渲染：卡片容器顺序跟着热度走。
+const sortedTree = PersonaView({
+  t,
+  localeId: 'zh',
+  data,
+  pendingId: null,
+  error: null,
+  counts: { tiga: 50_000, mom: 40_000 },
+  countsState: 'ready',
+  onSelect: () => {},
+  onRetry: () => {},
+  onEdit: () => {},
+  onCreate: () => {},
+})
+const sortedWraps = flatten(sortedTree).filter((node) => node.props?.className === 'pm-card-wrap')
+assert.ok(textOf(sortedWraps[0]).includes('默认'), 'off 卡片应排在第一位')
+assert.ok(textOf(sortedWraps[1]).includes('迪迦'), '热度最高的卡片应排在第二位')
+assert.ok(textOf(sortedWraps[2]).includes('妈妈'), '热度第二高的卡片应排在第三位')

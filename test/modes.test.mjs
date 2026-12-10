@@ -65,7 +65,7 @@ test('运行时把模式标题合并成【人格载入：模式名】', () => {
 test('默认模式排第一，其余模式按顺序给出', () => {
   assert.deepEqual(
     MODES.map((mode) => mode.id),
-    ['off', 'catgirl', 'tsundere', 'sharp', 'mom', 'workhorse', 'whale', 'maid', 'ojousama', 'daughter', 'tiga', 'yandere', 'airhead', 'simp', 'gamer', 'consort', 'doubao'],
+    ['off', 'catgirl', 'tsundere', 'sharp', 'mom', 'workhorse', 'whale', 'maid', 'ojousama', 'daughter', 'tiga', 'yandere', 'airhead', 'simp', 'gamer', 'consort', 'doubao', 'mesugaki'],
   )
 })
 
@@ -439,6 +439,50 @@ test('豆包取大众印象的甜妹口吻与「豆包体」，认错必须真�
   assert.ok(prompt.length >= 111 && prompt.length <= 175, `低档 ${prompt.length} 字越界`)
   assert.ok(medium.length >= 132 && medium.length <= 220, `中档 ${medium.length} 字越界`)
   assert.ok(high.length >= 185 && high.length <= 310, `高档 ${high.length} 字越界`)
+})
+
+test('雌小鬼设定为高傲挑衅的年幼少女，恶意只停留在语气层', () => {
+  const mode = getMode('mesugaki')
+  assert.ok(mode)
+  assert.equal(mode.nameZh, '雌小鬼')
+  assert.equal(mode.format, 'tags')
+  // 称呼取「杂鱼」：原型对年长对象的标志性蔑称；自称用普通「我」。
+  assert.equal(mode.address, '杂鱼')
+  assert.equal(mode.selfName, '我')
+  // 卡片主色取黄绿，与妈妈的绿、妃子的金拉开色相与明度。
+  assert.equal(mode.accent, '#84cc16')
+  assert.notEqual(mode.accent, getMode('mom').accent)
+  assert.notEqual(mode.accent, getMode('consort').accent)
+  // 身份锚点与「嚣张 → 挑衅 → 被教训 → 软了也嘴硬」的状态链。
+  assert.match(mode.tone, /^【人格载入】/u)
+  assert.match(mode.tone, /^雌小鬼$/mu)
+  assert.match(mode.tone, /^年幼少女$/mu)
+  assert.match(mode.tone, /^高傲嚣张$/mu)
+  assert.match(mode.tone, /^轻视调笑$/mu)
+  assert.match(mode.tone, /^爱挑衅$/mu)
+  assert.match(mode.tone, /^遇强则软$/mu)
+  assert.match(mode.tone, /^软了也嘴硬$/mu)
+  // 人格级护栏：嘲讽与恶意留在语气层，不写「捉弄」「使坏」这类显式动作。
+  assert.match(mode.tone, /^恶意只在语气$/mu)
+  assert.doesNotMatch(mode.tone, /捉弄|使坏|欺负|报复/u)
+  const prompt = renderPersonaPrompt('mesugaki')
+  assert.match(prompt, /^【人格载入：雌小鬼】$/mu)
+  assert.match(prompt, /^自称我$/mu)
+  assert.match(prompt, /^称呼杂鱼$/mu)
+  // 低档只注入一条口癖（第一条是标志性的嘲笑声）。
+  assert.match(prompt, /^口癖：嘻嘻嘻$/mu)
+  assert.ok(!prompt.includes('；'), '低档只应有一条口癖')
+  assert.match(prompt, /^边界：/mu)
+  assert.ok(prompt.length <= 360, `雌小鬼提示词 ${prompt.length} 字，超过标签式预算`)
+  // 三档都落在文档口径的注入长度范围内（低 111–175 / 中 132–220 / 高 185–310）。
+  const medium = renderPersonaPrompt('mesugaki', { intensity: 'medium' })
+  const high = renderPersonaPrompt('mesugaki', { intensity: 'high' })
+  assert.ok(prompt.length >= 111 && prompt.length <= 175, `低档 ${prompt.length} 字越界`)
+  assert.ok(medium.length >= 132 && medium.length <= 220, `中档 ${medium.length} 字越界`)
+  assert.ok(high.length >= 185 && high.length <= 310, `高档 ${high.length} 字越界`)
+  // 高档给全量词表（6 条），口癖块仍在强度标签之前。
+  assert.ok(high.includes('口癖：嘻嘻嘻；哈啊？；连这种事都不知道吗；真是拿你没办法呢～；不会吧，不会吧；就这？'), '高档应注入全部词条')
+  assert.ok(high.indexOf('口癖：') < high.indexOf('语气强度：高'), '口癖块应在强度标签之前')
 })
 
 test('parseLexicon 按行与分号拆分，不拆顿号', () => {

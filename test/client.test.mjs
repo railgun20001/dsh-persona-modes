@@ -952,6 +952,7 @@ assert.deepEqual(dynamicIds, [
   'workhorse',
   'gamer',
   'simp',
+  'mesugaki',
 ])
 
 // off 不参与统计：即使计数里带了 off，也仍然置顶。

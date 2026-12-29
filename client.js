@@ -45,7 +45,7 @@ window.__ModuleLoader__.load({
     const SECTION_ORDER = 30
 
     /** 单个人格在卡片上的展示上限；与服务端 `USAGE_MAX_COUNT` 一致。 */
-    const USAGE_MAX_COUNT = 99_999
+    const USAGE_MAX_COUNT = 9_999_999
 
     /**
      * 默认固定排序：按 2026-12-09 本机 `usage-cache.json` 的热度快照从高到低固化。
@@ -116,7 +116,7 @@ window.__ModuleLoader__.load({
       usageNote: '关闭「参与统计」后不再上报；关闭「显示统计」后不再获取或显示角标，并删除本地缓存；已上报的聚合计数无法撤回。数字每日走缓存，点「刷新」立即更新。',
       usageBadge: '热度 {count}',
       usageBadgeTitle: '匿名统计：热度 {count}，仅供参考',
-      usageCountMax: '99,999+',
+      usageCountMax: '9,999,999+',
       usageLoading: '正在读取统计…',
       usageUnavailable: '统计暂时不可用。',
       usageSaveFailed: '统计设置保存失败。',
@@ -199,7 +199,7 @@ window.__ModuleLoader__.load({
       usageNote: 'Turning off “Contribute counts” stops reporting; turning off “Show counts” stops fetching and hides badges and deletes the local cache; counts already sent cannot be withdrawn. Numbers come from a daily cache; press “Refresh” to update immediately.',
       usageBadge: 'Heat {count}',
       usageBadgeTitle: 'Anonymous stats: heat {count}, indicative only',
-      usageCountMax: '99,999+',
+      usageCountMax: '9,999,999+',
       usageLoading: 'Loading stats…',
       usageUnavailable: 'Stats are temporarily unavailable.',
       usageSaveFailed: 'Could not save stats settings.',
@@ -314,7 +314,7 @@ window.__ModuleLoader__.load({
     /**
      * 把计数格式化成卡片上的短文本。
      *
-     * 只接受正整数；超过上限统一显示「99,999+」，避免第三方返回离谱数字撑破布局。
+     * 只接受正整数；超过上限统一显示「9,999,999+」，避免第三方返回离谱数字撑破布局。
      *
      * @param {unknown} value 原始计数。
      * @param {(key: string, params?: object) => string} t 翻译函数。

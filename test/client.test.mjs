@@ -566,7 +566,9 @@ assert.equal(retrySaved, 1)
 const { formatCount, normalizeCounts, normalizePayload } = globalThis.__personaExports.__test
 
 assert.equal(formatCount(1234, t), '1,234')
-assert.equal(formatCount(1234567, t), '99,999+')
+assert.equal(formatCount(1234567, t), '1,234,567')
+assert.equal(formatCount(9_999_999, t), '9,999,999')
+assert.equal(formatCount(10_000_000, t), '9,999,999+')
 assert.equal(formatCount(0, t), '')
 assert.equal(formatCount(-1, t), '')
 assert.equal(formatCount('12', t), '')

@@ -106,8 +106,8 @@ export const USAGE_BREAKER_THRESHOLD = 3
  */
 export const USAGE_BREAKER_MS = 60 * 1_000
 
-/** 单个人格显示上限；超过后前端显示为「99,999+」。 */
-export const USAGE_MAX_COUNT = 99_999
+/** 单个人格显示上限；超过后前端显示为「9,999,999+」。 */
+export const USAGE_MAX_COUNT = 9_999_999
 
 /** 统计端点的主机名；日志里只写主机，不带完整 URL。 */
 export const USAGE_HOST = 'abacus.jasoncameron.dev'
